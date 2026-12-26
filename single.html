@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/AlexBoops/Startup-Company-Port@main/" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Docs</title>
+  <link rel="icon" type="image/x-icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://rawcdn.githack.com" crossorigin />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b0d14;
+      overflow: hidden;
+    }
+    #ab-btn {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      z-index: 2147483647;
+      background: rgba(18, 18, 22, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: 700 11px system-ui, -apple-system, sans-serif;
+      cursor: pointer;
+      opacity: 0.65;
+    }
+    #ab-btn:hover {
+      opacity: 1;
+      background: #fff;
+      color: #111;
+    }
+  </style>
+  <script>
+    (function () {
+      var MIRRORS = [
+        "https://cdn.jsdelivr.net/gh/AlexBoops/Startup-Company-Port@main/",
+        "https://raw.githubusercontent.com/AlexBoops/Startup-Company-Port/main/",
+        "https://rawcdn.githack.com/AlexBoops/Startup-Company-Port/main/"
+      ];
+      var AUDIO_MIRRORS = [
+        "https://cdn.jsdelivr.net/gh/AlexBoops/Startup-Company-Port@main/",
+        "https://rawcdn.githack.com/AlexBoops/Startup-Company-Port/main/"
+      ];
+      var ACTIVE_BASE = MIRRORS[0];
+      window.__startupBase = ACTIVE_BASE;
+      window.__startupMirrors = MIRRORS;
+
+      if (typeof window.process === "undefined") {
+        window.process = { env: {}, platform: "browser", versions: {} };
+      }
+      if (typeof window.require === "undefined") {
+        window.require = function () { return {}; };
+      }
+
+      var FONT_FILES = [
+        "Exo2-Regular.woff2",
+        "Exo2-Medium.woff2",
+        "Exo2-SemiBold.woff2",
+        "Exo2-Bold.woff2",
+        "FontAwesome.otf"
+      ];
+      var IMAGE_FILES = [
+        "pause.png",
+        "play.png",
+        "2xplay.png",
+        "3xplay.png",
+        "clock.svg",
+        "typing.svg",
+        "discord.png",
+        "ba-logo-square.png",
+        "investor.png",
+        "receive-money.png",
+        "send-money.png"
+      ];
+
+      var BLOB_MAP = {};
+      window.__startupBlobMap = BLOB_MAP;
+      var WORKER_BLOB_URL = null;
+      var origSetAttr = Element.prototype.setAttribute;
+
+      function normalizeRel(u) {
+        var s = String(u || "");
+        for (var i = 0; i < MIRRORS.length; i++) {
+          if (s.indexOf(MIRRORS[i]) === 0) return s.slice(MIRRORS[i].length);
+        }
+        s = s.replace(/^https?:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/AlexBoops\/Startup-Company-Port@main\//i, "");
+        s = s.replace(/^https?:\/\/rawcdn\.githack\.com\/AlexBoops\/Startup-Company-Port\/(?:main\/)?/i, "");
+        s = s.replace(/^https?:\/\/raw\.githubusercontent\.com\/AlexBoops\/Startup-Company-Port\/(?:main\/)?/i, "");
+        s = s.replace(/^file:\/\/\/[A-Za-z]:\/Users\/[^/]+\/Downloads\/(?:Startup-Company-Port\/)?/i, "");
+        s = s.replace(/^(?:\.\.\/)+/, "").replace(/^\/+/, "").replace(/^\.\//, "");
+        var noQuery = s.split("?")[0].split("#")[0];
+        var fname = noQuery.split("/").pop();
+        if (/^fontawesome-webfont\.(?:woff2|woff|ttf|eot|svg)$/i.test(fname)) return "fonts/FontAwesome.otf";
+        if (FONT_FILES.indexOf(fname) !== -1) return "fonts/" + fname;
+        if (IMAGE_FILES.indexOf(fname) !== -1) return "images/" + fname;
+        if (/^default-size\.min\.css$/i.test(fname)) return "dest/" + fname;
+        return noQuery;
+      }
+
+      function isRepoAssetPath(u) {
+        var s = String(u || "");
+        if (!s || /^(?:blob:|data:)/i.test(s)) return false;
+        if (/^https?:\/\//i.test(s)) return /AlexBoops\/Startup-Company-Port/i.test(s);
+        if (/^file:\/\//i.test(s)) return /Startup-Company-Port|\/(?:assets|dest|fonts|help|images|isodom|languages|sounds|templates)\//i.test(s);
+        return /^(?:\.\.\/|\.\/|\/)?(?:assets|dest|fonts|help|images|isodom|languages|sounds|templates|favicon\.ico|web-shim\.js|game(?:\.min)?\.js|worker(?:\.min)?\.js|Exo2-|FontAwesome|fontawesome-webfont|default-size\.min\.css|(?:pause|play|2xplay|3xplay|citymap|discord|ba-logo-square|serverattack|investor|receive-money|send-money|clock|typing)\.)/i.test(s);
+      }
+
+      function guessMime(path) {
+        var p = String(path || "").split("?")[0].toLowerCase();
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        if (p.endsWith(".woff")) return "font/woff";
+        if (p.endsWith(".ttf")) return "font/ttf";
+        if (p.endsWith(".otf")) return "font/otf";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".wav")) return "audio/wav";
+        if (p.endsWith(".ogg")) return "audio/ogg";
+        return "application/octet-stream";
+      }
+
+      function toAssetUrl(u) {
+        var clean = normalizeRel(u);
+        var base = clean.split("/").pop();
+        if (BLOB_MAP[clean]) return BLOB_MAP[clean];
+        if (BLOB_MAP[base]) return BLOB_MAP[base];
+        if (/^sounds\//i.test(clean)) return AUDIO_MIRRORS[0] + clean;
+        return ACTIVE_BASE + clean;
+      }
+
+      // Swallow 403/error events on <img> while silently retrying on raw.githubusercontent.com
+      // so PreloadJS never aborts the manifest and hangs the loading screen
+      function attachImgRetry(img) {
+        if (!img || img.__startupRetryBound) return;
+        img.__startupRetryBound = true;
+        var userOnError = null;
+        try {
+          Object.defineProperty(img, "onerror", {
+            configurable: true,
+            get: function () { return userOnError; },
+            set: function (fn) { userOnError = typeof fn === "function" ? fn : null; }
+          });
+        } catch {}
+
+        img.addEventListener("error", function (ev) {
+          var cur = img.getAttribute("src") || "";
+          var idx = (typeof img.__mirrorIdx === "number" ? img.__mirrorIdx : 0) + 1;
+          if (isRepoAssetPath(cur) && idx < MIRRORS.length) {
+            ev.stopImmediatePropagation();
+            ev.preventDefault();
+            img.__mirrorIdx = idx;
+            origSetAttr.call(img, "src", MIRRORS[idx] + normalizeRel(cur));
+            return;
+          }
+          if (userOnError) userOnError.call(img, ev);
+        }, true);
+      }
+
+      var NativeImage = window.Image;
+      if (NativeImage) {
+        window.Image = function (w, h) {
+          var img = (arguments.length === 0) ? new NativeImage() : new NativeImage(w, h);
+          try { img.crossOrigin = "anonymous"; } catch {}
+          attachImgRetry(img);
+          return img;
+        };
+        window.Image.prototype = NativeImage.prototype;
+      }
+
+      var origCreateEl = document.createElement.bind(document);
+      document.createElement = function (tag, opts) {
+        var el = origCreateEl(tag, opts);
+        if (String(tag).toLowerCase() === "img") {
+          try { el.crossOrigin = "anonymous"; } catch {}
+          attachImgRetry(el);
+        }
+        return el;
+      };
+
+      // Wrap window.Worker so new Worker(".../dest/worker.min.js") loads from a same-origin Blob URL
+      var NativeWorker = window.Worker;
+      if (NativeWorker) {
+        window.Worker = function (scriptURL, options) {
+          var s = String(scriptURL || "");
+          if (/worker(?:\.min)?\.js/i.test(s) && WORKER_BLOB_URL) {
+            return new NativeWorker(WORKER_BLOB_URL, options);
+          }
+          if (isRepoAssetPath(s)) {
+            var clean = normalizeRel(s);
+            if (BLOB_MAP[clean]) return new NativeWorker(BLOB_MAP[clean], options);
+            var shim = 'importScripts(' + JSON.stringify(ACTIVE_BASE + clean) + ');';
+            var b = URL.createObjectURL(new Blob([shim], { type: "application/javascript" }));
+            return new NativeWorker(b, options);
+          }
+          return new NativeWorker(scriptURL, options);
+        };
+        window.Worker.prototype = NativeWorker.prototype;
+      }
+
+      // Guard CSSStyleSheet reads & mutations inside blob:null/ / file://
+      try {
+        var cssProto = CSSStyleSheet.prototype;
+        var rulesDesc = Object.getOwnPropertyDescriptor(cssProto, "cssRules");
+        if (rulesDesc && rulesDesc.get) {
+          Object.defineProperty(cssProto, "cssRules", {
+            configurable: true,
+            get: function () {
+              try { return rulesDesc.get.call(this); } catch { return []; }
+            }
+          });
+        }
+        var origInsertRule = cssProto.insertRule;
+        var fallbackSheetEl = null;
+        cssProto.insertRule = function (rule, index) {
+          try {
+            return origInsertRule.call(this, rule, index);
+          } catch {
+            if (!fallbackSheetEl) {
+              fallbackSheetEl = document.createElement("style");
+              fallbackSheetEl.id = "startup-insert-rule-fallback";
+              document.head.appendChild(fallbackSheetEl);
+            }
+            fallbackSheetEl.textContent += "\n" + rule;
+            return 0;
+          }
+        };
+        var origDeleteRule = cssProto.deleteRule;
+        if (origDeleteRule) {
+          cssProto.deleteRule = function (index) {
+            try { return origDeleteRule.call(this, index); } catch { return; }
+          };
+        }
+      } catch {}
+
+      var nativeFetch = window.fetch.bind(window);
+      async function fetchMirror(relPath, init) {
+        var clean = normalizeRel(relPath);
+        var list = /^sounds\//i.test(clean) ? AUDIO_MIRRORS : MIRRORS;
+        var lastErr;
+        for (var i = 0; i < list.length; i++) {
+          try {
+            var r = await nativeFetch(list[i] + clean, init);
+            if (r.ok) return r;
+            lastErr = new Error(clean + ": HTTP " + r.status + " (" + list[i] + ")");
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        throw lastErr || new Error("All mirrors failed for " + clean);
+      }
+
+      window.fetch = function (input, init) {
+        var raw = typeof input === "string" ? input : (input && input.url ? input.url : "");
+        if (isRepoAssetPath(raw)) {
+          var hit = toAssetUrl(raw);
+          if (/^blob:/i.test(hit)) return nativeFetch(hit, init);
+          return fetchMirror(raw, init);
+        }
+        return nativeFetch(input, init);
+      };
+
+      var nativeXhrOpen = XMLHttpRequest.prototype.open;
+      var nativeXhrSend = XMLHttpRequest.prototype.send;
+      var nativeXhrSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var raw = String(url || "");
+        this.__mirrorMethod = method;
+        this.__mirrorClean = isRepoAssetPath(raw) ? normalizeRel(raw) : null;
+        this.__mirrorIdx = 0;
+        this.__blockedHeaders = [];
+        arguments[1] = this.__mirrorClean ? toAssetUrl(raw) : raw;
+        return nativeXhrOpen.apply(this, arguments);
+      };
+      XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+        if (this.__mirrorClean && /^x-requested-with$/i.test(String(name))) return;
+        if (this.__mirrorClean) this.__blockedHeaders.push([name, value]);
+        return nativeXhrSetHeader.apply(this, arguments);
+      };
+      XMLHttpRequest.prototype.send = function (body) {
+        var self = this;
+        if (this.__mirrorClean && !/^blob:/i.test(this.responseURL || "")) {
+          var list = /^sounds\//i.test(this.__mirrorClean) ? AUDIO_MIRRORS : MIRRORS;
+          var retry = function () {
+            self.__mirrorIdx++;
+            if (self.__mirrorIdx >= list.length) return;
+            nativeXhrOpen.call(self, self.__mirrorMethod || "GET", list[self.__mirrorIdx] + self.__mirrorClean, true);
+            for (var i = 0; i < self.__blockedHeaders.length; i++) {
+              try { nativeXhrSetHeader.call(self, self.__blockedHeaders[i][0], self.__blockedHeaders[i][1]); } catch {}
+            }
+            nativeXhrSend.call(self, body);
+          };
+          this.addEventListener("error", retry, { once: true });
+          this.addEventListener("loadend", function () {
+            if ((self.status === 403 || self.status === 404 || self.status === 0) && self.__mirrorIdx + 1 < list.length) retry();
+          });
+        }
+        return nativeXhrSend.apply(this, arguments);
+      };
+
+      function rewriteHtmlAttrs(html) {
+        if (typeof html !== "string" || html.indexOf("=") === -1) return html;
+        return html.replace(/((?:src|href|xlink:href)\s*=\s*)(["'])([^"']+)\2/gi, function (match, prefix, q, val) {
+          if (isRepoAssetPath(val)) return prefix + q + toAssetUrl(val) + q;
+          return match;
+        });
+      }
+      try {
+        var ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+        if (ihDesc && ihDesc.set) {
+          Object.defineProperty(Element.prototype, "innerHTML", {
+            configurable: true,
+            get: function () { return ihDesc.get.call(this); },
+            set: function (v) { return ihDesc.set.call(this, rewriteHtmlAttrs(v)); }
+          });
+        }
+        var origIah = Element.prototype.insertAdjacentHTML;
+        if (origIah) {
+          Element.prototype.insertAdjacentHTML = function (pos, html) {
+            return origIah.call(this, pos, rewriteHtmlAttrs(html));
+          };
+        }
+      } catch {}
+
+      function patchSrcProperty(proto, attr, setCrossOrigin) {
+        var desc = Object.getOwnPropertyDescriptor(proto, attr);
+        if (desc && desc.set) {
+          Object.defineProperty(proto, attr, {
+            configurable: true,
+            get: function () { return desc.get.call(this); },
+            set: function (v) {
+              var s = String(v || "");
+              if (setCrossOrigin) {
+                if (!this.crossOrigin) try { this.crossOrigin = "anonymous"; } catch {}
+                this.__mirrorIdx = 0;
+                attachImgRetry(this);
+              }
+              if (isRepoAssetPath(s)) s = toAssetUrl(s);
+              return desc.set.call(this, s);
+            }
+          });
+        }
+      }
+      try {
+        patchSrcProperty(HTMLImageElement.prototype, "src", true);
+        patchSrcProperty(HTMLAudioElement.prototype, "src", false);
+        patchSrcProperty(HTMLSourceElement.prototype, "src", false);
+        patchSrcProperty(HTMLLinkElement.prototype, "href", false);
+      } catch {}
+
+      var NativeAudio = window.Audio;
+      if (NativeAudio) {
+        window.Audio = function (src) {
+          if (src && isRepoAssetPath(src)) src = toAssetUrl(src);
+          return new NativeAudio(src);
+        };
+        window.Audio.prototype = NativeAudio.prototype;
+      }
+
+      Element.prototype.setAttribute = function (name, val) {
+        var n = String(name || "").toLowerCase();
+        if ((n === "src" || n === "href" || n === "xlink:href") && isRepoAssetPath(val)) {
+          if (this.tagName === "IMG") {
+            if (!this.crossOrigin) try { this.crossOrigin = "anonymous"; } catch {}
+            this.__mirrorIdx = 0;
+            attachImgRetry(this);
+          }
+          val = toAssetUrl(val);
+        }
+        return origSetAttr.call(this, name, val);
+      };
+
+      function sweepDomAssets(root) {
+        if (!root || !root.querySelectorAll) return;
+        var els = root.querySelectorAll("img,audio,source,link,image");
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (el.tagName === "IMG") {
+            if (!el.crossOrigin) try { el.crossOrigin = "anonymous"; } catch {}
+            attachImgRetry(el);
+          }
+          var s = el.getAttribute("src");
+          if (s && isRepoAssetPath(s)) origSetAttr.call(el, "src", toAssetUrl(s));
+          var h = el.getAttribute("href");
+          if (h && isRepoAssetPath(h)) origSetAttr.call(el, "href", toAssetUrl(h));
+        }
+      }
+
+      function installDomRewriter() {
+        if (!document.body || window.__assetObserverInstalled) return;
+        window.__assetObserverInstalled = true;
+        sweepDomAssets(document);
+        var obs = new MutationObserver(function (mutations) {
+          for (var i = 0; i < mutations.length; i++) {
+            var added = mutations[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+              var node = added[j];
+              if (!node || node.nodeType !== 1) continue;
+              if (node.tagName === "IMG") {
+                if (!node.crossOrigin) try { node.crossOrigin = "anonymous"; } catch {}
+                attachImgRetry(node);
+              }
+              var s = node.getAttribute && node.getAttribute("src");
+              if (s && isRepoAssetPath(s)) origSetAttr.call(node, "src", toAssetUrl(s));
+              var h = node.getAttribute && node.getAttribute("href");
+              if (h && isRepoAssetPath(h)) origSetAttr.call(node, "href", toAssetUrl(h));
+              sweepDomAssets(node);
+            }
+          }
+        });
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", installDomRewriter, { once: true });
+      } else {
+        installDomRewriter();
+      }
+
+      async function precacheWorkerBlob() {
+        try {
+          var r = await fetchMirror("dest/worker.min.js");
+          var code = await r.text();
+          var workerShim =
+            'var __BASE__ = ' + JSON.stringify(ACTIVE_BASE) + ';\n' +
+            'var __origImportScripts = self.importScripts;\n' +
+            'if (__origImportScripts) {\n' +
+            '  self.importScripts = function () {\n' +
+            '    var args = Array.prototype.slice.call(arguments).map(function (u) {\n' +
+            '      var s = String(u || "");\n' +
+            '      if (!/^(?:https?:|blob:|data:)/i.test(s)) return __BASE__ + s.replace(/^(?:\\.\\.\\/|\\.\\/|\\/)+/, "");\n' +
+            '      return s;\n' +
+            '    });\n' +
+            '    return __origImportScripts.apply(self, args);\n' +
+            '  };\n' +
+            '}\n';
+          WORKER_BLOB_URL = URL.createObjectURL(new Blob([workerShim + "\n" + code], { type: "application/javascript" }));
+          BLOB_MAP["dest/worker.min.js"] = WORKER_BLOB_URL;
+          BLOB_MAP["worker.min.js"] = WORKER_BLOB_URL;
+        } catch (e) {
+          console.warn("[worker] could not pre-cache dest/worker.min.js:", e);
+        }
+      }
+
+      async function precacheMediaBlobs() {
+        var list = FONT_FILES.map(function (f) { return "fonts/" + f; })
+          .concat(IMAGE_FILES.map(function (f) { return "images/" + f; }));
+        await Promise.all(list.map(async function (rel) {
+          try {
+            var r = await fetchMirror(rel);
+            var buf = await r.arrayBuffer();
+            var url = URL.createObjectURL(new Blob([buf], { type: guessMime(rel) }));
+            BLOB_MAP[rel] = url;
+            BLOB_MAP[rel.split("/").pop()] = url;
+          } catch {}
+        }));
+      }
+
+      function rewriteCssUrls(css, base) {
+        return css.replace(/url\((['"]?)(?!https?:|data:|blob:|#)([^'")]+)\1\)/gi, function (_, q, p) {
+          var clean = normalizeRel(p).replace(/^(?:\.\.\/)+/, "");
+          var fname = clean.split("?")[0].split("#")[0].split("/").pop();
+          if (BLOB_MAP[clean]) return "url(" + q + BLOB_MAP[clean] + q + ")";
+          if (BLOB_MAP[fname]) return "url(" + q + BLOB_MAP[fname] + q + ")";
+          return "url(" + q + base + clean + q + ")";
+        });
+      }
+
+      async function loadCss(relPath) {
+        try {
+          var r = await fetchMirror(relPath);
+          var css = rewriteCssUrls(await r.text(), ACTIVE_BASE);
+          var style = document.createElement("style");
+          style.textContent = css;
+          document.head.appendChild(style);
+        } catch (e) {
+          console.warn("[css] failed:", relPath, e);
+        }
+      }
+
+      async function loadScript(relPath) {
+        var r = await fetchMirror(relPath);
+        var code = await r.text();
+        var blobUrl = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+        await new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = blobUrl;
+          s.onload = function () { URL.revokeObjectURL(blobUrl); resolve(); };
+          s.onerror = function () { URL.revokeObjectURL(blobUrl); reject(new Error("Failed to run " + relPath)); };
+          document.head.appendChild(s);
+        });
+      }
+
+      window.__startupBoot = async function () {
+        await Promise.all([precacheMediaBlobs(), precacheWorkerBlob()]);
+        await Promise.all([loadCss("dest/loader.css"), loadCss("dest/libs.css")]);
+        await loadScript("web-shim.js");
+      };
+    })();
+  </script>
+</head>
+
+<body ng-class="::{ developerMode: game.developerMode }"
+      class="{{ activeBuilding.type }} scale{{ $root.options.uiScale }}"
+      ng-controller="GameController as game">
+
+<webview></webview>
+
+<div id="loading-screen">
+    <div class="top"></div>
+    <div class="bottom">
+        <div class="spinner">
+            <div class="dot1"></div>
+            <div class="dot2"></div>
+        </div>
+    </div>
+</div>
+
+<ui ng-if="settings.started" class="{{ mode }}"></ui>
+
+<div>
+    <canvas id="grid"></canvas>
+    <canvas id="items"></canvas>
+    <canvas id="overlays"></canvas>
+    <div id="isodom-dimmer"></div>
+</div>
+
+<pause-blur class="animated flash" ng-if="settings.started && settings.paused" disable-animate>
+    <div></div>
+</pause-blur>
+
+<city-map ng-if="mode == 'cityMap'"></city-map>
+
+<office></office>
+
+<menu ng-if="view == 'menu'" class="flex-super-center"></menu>
+<message class="dimmer" ng-if="Message.visible"></message>
+<achievement ng-if="settings != null && options.activeAchievement != null" ng-click="options.activeAchievement = null"></achievement>
+
+<button id="ab-btn" type="button">about:blank</button>
+
+<script>
+  document.getElementById("ab-btn").addEventListener("click", function () {
+    var win = window.open("about:blank", "_blank");
+    if (!win || win.closed) return;
+    win.document.open();
+    win.document.write("<!DOCTYPE html>\n" + document.documentElement.outerHTML);
+    win.document.close();
+    win.addEventListener("DOMContentLoaded", function () {
+      if (win.__startupBoot) win.__startupBoot();
+    });
+  });
+
+  window.__startupBoot().catch(function (err) {
+    console.error("[boot]", err);
+    var ls = document.getElementById("loading-screen");
+    if (ls) ls.innerHTML = '<div style="color:#ff7b7b;font:14px system-ui,sans-serif;padding:24px;text-align:center">Failed to load Startup Company: ' + String(err) + '</div>';
+  });
+</script>
+
+</body>
+</html>
